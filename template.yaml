@@ -1,0 +1,46 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  s3_vector
+
+  Sample SAM Template for s3_vector
+
+Globals:
+  Function:
+    Timeout: 3
+    MemorySize: 128
+
+
+Resources:
+  FindBooksFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ./rust_app/target/lambda/handler
+      Handler: bootstrap
+      Runtime: provided.al2023
+      Architectures:
+        - x86_64
+      Policies: 
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource: "arn:aws:bedrock:*::foundation-model/amazon.titan-embed-text-v2:0"
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action: 
+                - s3vectors:QueryVectors
+                - s3vectors:GetVectors
+              Resource: "arn:aws:s3vectors:us-east-1:${AWS::AccountId}:bucket/s3-vector-books/index/books"
+      Events:
+        GetBooks:
+          Type: Api 
+          Properties:
+            Path: /books
+            Method: post
+
+Outputs:
+  FindBooksApi:
+    Description: "API Gateway endpoint URL for Prod stage for find books"
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/books"
